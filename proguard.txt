@@ -1,0 +1,45 @@
+# Public API surface — must never be renamed/removed by client R8.
+-keep public class com.wink.winkpay.WinkPaySdk { public *; }
+-keep public class com.wink.winkpay.WinkPaySdk$* { public *; }
+-keep public class com.wink.winkpay.WinkPayResultCallback { public *; }
+-keep public class com.wink.winkpay.embedded.** { public *; }
+-keep public class com.wink.winkpay.AppState.** { public *; }
+-keep public class com.wink.winkpay.winkpay.WinkPayActionContract { public *; }
+-keep public class com.wink.winkpay.winkpay.WinkPayResultContract { public *; }
+
+# Data classes exposed through callbacks — preserve all constructors / fields.
+-keep class com.wink.winkpay.embedded.EmbeddedPaymentResult { *; }
+-keep class com.wink.winkpay.embedded.EmbeddedPaymentRequest { *; }
+-keep class com.wink.winkpay.embedded.EmbeddedPaymentError { *; }
+-keep class com.wink.winkpay.embedded.EmbeddedCheckinResult { *; }
+-keep class com.wink.winkpay.embedded.EmbeddedCheckinRequest { *; }
+-keep class com.wink.winkpay.embedded.EmbeddedLiteRegistrationRequest { *; }
+-keep class com.wink.winkpay.embedded.EmbeddedLiteRegistrationResult { *; }
+
+# Lite-registration form fragment is mounted via childFragmentManager.replace()
+# inside WinkPayCaptureFragment. Android's FragmentManager restores fragments
+# by class name across config changes, so R8 must NOT obfuscate this class —
+# otherwise a rotation while the form is visible would crash trying to
+# reinstantiate a stale name from savedInstanceState.
+-keep class com.wink.winkpay.ui.screen.LiteRegistrationFragment { *; }
+
+# kotlinx-serialization companion/serializer classes can otherwise be stripped.
+-keepattributes *Annotation*, InnerClasses
+-dontnote kotlinx.serialization.**
+-keep,includedescriptorclasses class com.wink.winkpay.**$$serializer { *; }
+-keepclassmembers class com.wink.winkpay.** {
+    *** Companion;
+}
+-keepclasseswithmembers class com.wink.winkpay.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+
+# Guava (CameraX transitive dep) references annotations from j2objc which aren't
+# on the Android classpath at runtime. Same pattern as the existing javax.lang.model
+# suppressions — these never load on device, just suppress the R8 warnings.
+-dontwarn com.google.j2objc.annotations.**
+
+# Defensive: explicitly tell R8 there's no Flutter on the classpath. The SDK
+# no longer ships any Flutter code, but any consumer that previously had old
+# proguard rules referencing io.flutter.* will get cleaner R8 output with these.
+-dontwarn io.flutter.**
